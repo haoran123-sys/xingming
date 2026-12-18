@@ -65,6 +65,14 @@ main{padding:26px 0 60px}
 .birth-row input{width:78px;height:36px;font-size:14px;padding:0 8px}
 .birth-row input.yr{width:92px}
 .birth-row label{font-size:11.5px;color:var(--muted);letter-spacing:.08em}
+.bf-hide{display:none!important}
+.leap-box{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 2px;font-size:12px;color:var(--ink2);letter-spacing:0;cursor:pointer;user-select:none;white-space:nowrap}
+.birth-row .leap-box input{width:15px;height:15px;padding:0;accent-color:var(--red)}
+.birth-row .field .seg{height:36px}
+.birth-row .field .seg button{font-size:12px;padding:0 10px;letter-spacing:.04em}
+.gz-wrap{display:none;gap:10px;flex-wrap:wrap;width:100%}
+.gz-wrap.on{display:flex}
+.birth-row .field select.gz-sel{width:86px;height:36px;font-size:13px;padding:0 4px 0 8px}
 .check{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2);cursor:pointer;user-select:none}
 .check input{accent-color:var(--red);width:15px;height:15px}
 
@@ -299,12 +307,20 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <label class="check"><input type="checkbox" id="a-birth-on"> 合参生辰八字（选填，仅在本机计算）</label>
     </div>
     <div class="birth-row" id="a-birth-row">
-      <div class="field"><label>公历年</label><input class="yr" id="a-y" type="number" min="1900" max="2100"></div>
-      <div class="field"><label>月</label><input id="a-m" type="number" min="1" max="12"></div>
-      <div class="field"><label>日</label><input id="a-d" type="number" min="1" max="31"></div>
-      <div class="field"><label>时（0–23）</label><input id="a-hh" type="number" min="0" max="23"></div>
-      <div class="field"><label>分</label><input id="a-mi" type="number" min="0" max="59"></div>
-      <span class="form-tip" style="margin:0 0 10px">按公历填写，节气时刻已内置；23 点后按次日子时计。八字只用于取「喜用五行」合参姓名。</span>
+      <div class="field"><label>历法</label><div class="seg" id="a-mode"><button type="button" data-v="solar" class="on">公历</button><button type="button" data-v="lunar">农历</button><button type="button" data-v="gz">干支</button></div></div>
+      <div class="field bf-num"><label>公历年</label><input class="yr" id="a-y" type="number" min="1900" max="2100"></div>
+      <div class="field bf-num"><label>月</label><input id="a-m" type="number" min="1" max="12"></div>
+      <label class="leap-box bf-hide" id="a-leap-box"><input type="checkbox" id="a-leap"> 闰月</label>
+      <div class="field bf-num"><label>日</label><input id="a-d" type="number" min="1" max="31"></div>
+      <div class="field bf-num"><label>时（0–23）</label><input id="a-hh" type="number" min="0" max="23"></div>
+      <div class="field bf-num"><label>分</label><input id="a-mi" type="number" min="0" max="59"></div>
+      <div class="gz-wrap" id="a-gz-wrap">
+        <div class="field"><label>年柱</label><select class="gz-sel" id="a-ygz"></select></div>
+        <div class="field"><label>月柱</label><select class="gz-sel" id="a-mgz"></select></div>
+        <div class="field"><label>日柱</label><select class="gz-sel" id="a-dgz"></select></div>
+        <div class="field"><label>时柱</label><select class="gz-sel" id="a-hgz"></select></div>
+      </div>
+      <span class="form-tip bf-tip" id="a-birth-tip" style="margin:0 0 10px">按公历填写，节气时刻已内置；23 点后按次日子时计。八字只用于取「喜用五行」合参姓名。</span>
     </div>
     <div class="form-tip">复姓请直接写两字（如「欧阳」）；名填一至两字。康熙笔画、五行、拼音、释义均取自内置字库，完全离线计算。</div>
   </div>
@@ -343,11 +359,20 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <label class="check"><input type="checkbox" id="n-birth-on"> 合参生辰八字（自动取喜用五行）</label>
     </div>
     <div class="birth-row" id="n-birth-row">
-      <div class="field"><label>公历年</label><input class="yr" id="n-y" type="number" min="1900" max="2100"></div>
-      <div class="field"><label>月</label><input id="n-m" type="number" min="1" max="12"></div>
-      <div class="field"><label>日</label><input id="n-d" type="number" min="1" max="31"></div>
-      <div class="field"><label>时（0–23）</label><input id="n-hh" type="number" min="0" max="23"></div>
-      <div class="field"><label>分</label><input id="n-mi" type="number" min="0" max="59"></div>
+      <div class="field"><label>历法</label><div class="seg" id="n-mode"><button type="button" data-v="solar" class="on">公历</button><button type="button" data-v="lunar">农历</button><button type="button" data-v="gz">干支</button></div></div>
+      <div class="field bf-num"><label>公历年</label><input class="yr" id="n-y" type="number" min="1900" max="2100"></div>
+      <div class="field bf-num"><label>月</label><input id="n-m" type="number" min="1" max="12"></div>
+      <label class="leap-box bf-hide" id="n-leap-box"><input type="checkbox" id="n-leap"> 闰月</label>
+      <div class="field bf-num"><label>日</label><input id="n-d" type="number" min="1" max="31"></div>
+      <div class="field bf-num"><label>时（0–23）</label><input id="n-hh" type="number" min="0" max="23"></div>
+      <div class="field bf-num"><label>分</label><input id="n-mi" type="number" min="0" max="59"></div>
+      <div class="gz-wrap" id="n-gz-wrap">
+        <div class="field"><label>年柱</label><select class="gz-sel" id="n-ygz"></select></div>
+        <div class="field"><label>月柱</label><select class="gz-sel" id="n-mgz"></select></div>
+        <div class="field"><label>日柱</label><select class="gz-sel" id="n-dgz"></select></div>
+        <div class="field"><label>时柱</label><select class="gz-sel" id="n-hgz"></select></div>
+      </div>
+      <span class="form-tip bf-tip" id="n-birth-tip" style="margin:0 0 10px">按公历填写；可切换农历或直接选干支四柱，均只用于取喜用五行。</span>
     </div>
     <div style="margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
       <span style="font-size:12px;color:var(--muted);letter-spacing:.1em">喜用五行（不选则不限）</span>
@@ -382,7 +407,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <script src="pool.js"></script>
 <script src="jie.js"></script>
 <script src="gua.js"></script>
+<script src="lunar.js"></script>
 <script src="engine.js"></script>
-<script src="app.js?v=20261218"></script>
+<script src="app.js?v=20261218b"></script>
 </body>
 </html>

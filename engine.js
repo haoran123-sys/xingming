@@ -298,7 +298,13 @@
     var hourGan = (ratGan + zhiShi) % 10;
     var hourIdx = 0;
     for (var j = 0; j < 60; j++) if (j % 10 === hourGan && j % 12 === zhiShi) { hourIdx = j; break; }
-    var idxs = [yearIdx, monthIdx, dayIdx, hourIdx], labels = ['年', '月', '日', '时'];
+    return baziFromIdxs([yearIdx, monthIdx, dayIdx, hourIdx]);
+  }
+
+  function baziFromIdxs(idxs) {
+    var yearIdx = idxs[0], monthIdx = idxs[1], dayIdx = idxs[2], hourIdx = idxs[3];
+    var monthZhi = monthIdx % 12;
+    var labels = ['年', '月', '日', '时'];
     var dg = dayIdx % 10, dwx = GAN_WX[dg];
     var pillars = idxs.map(function (ix, k) {
       var g = ix % 10, z = ix % 12;
@@ -357,9 +363,102 @@
     return {
       pillars: pillars, dayGan: GAN[dg], dayMaster: wxD, score: score, level: level,
       xi: xi, ji: ji, xiText: xiText,
-      zodiac: ANIMALS[(yearIdx % 12)] , zodiacZhi: ZHI[yearIdx % 12],
-      yearGZ: GAN[yearIdx % 10] + ZHI[yearIdx % 12]
+      zodiac: ANIMALS[(idxs[0] % 12)] , zodiacZhi: ZHI[idxs[0] % 12],
+      yearGZ: GAN[idxs[0] % 10] + ZHI[idxs[0] % 12]
     };
+  }
+
+
+  function parseGZ(gz) {
+    if (!gz || gz.length !== 2) return -1;
+    var g = GAN.indexOf(gz.charAt(0)), z = ZHI.indexOf(gz.charAt(1));
+    if (g < 0 || z < 0) return -1;
+    for (var i = 0; i < 60; i++) if (i % 10 === g && i % 12 === z) return i;
+    return -1;
+  }
+  function gzName(ix) { return GAN[ix % 10] + ZHI[ix % 12]; }
+  function validateGZPillars(b) {
+    var keys = [['yearGZ', '年柱'], ['monthGZ', '月柱'], ['dayGZ', '日柱'], ['hourGZ', '时柱']];
+    var idxs = [];
+    for (var i = 0; i < keys.length; i++) {
+      var v = b[keys[i][0]];
+      if (!v) return { error: '请选择完整四柱干支（年柱、月柱、日柱、时柱）。' };
+      var ix = parseGZ(v);
+      if (ix < 0) return { error: keys[i][1] + '「' + v + '」不是六十甲子，请重新选择。' };
+      idxs.push(ix);
+    }
+    var yg = idxs[0] % 10, mg = idxs[1] % 10, mz = idxs[1] % 12;
+    var mOrder = (mz - 2 + 12) % 12;
+    var tiger = [2, 4, 6, 8, 0][yg % 5];
+    var expectMG = (tiger + mOrder) % 10;
+    if (mg !== expectMG) {
+      var mgIx = 0, mzW = (mOrder + 2) % 12;
+      for (var j = 0; j < 60; j++) if (j % 10 === expectMG && j % 12 === mzW) { mgIx = j; break; }
+      return { error: '四柱不成立：' + gzName(idxs[0]) + '年见' + ZHI[mzW] + '月，月干应为「' + GAN[expectMG] + '」（即' + gzName(mgIx) + '月），请核对月柱。' };
+    }
+    var dg = idxs[2] % 10, hg = idxs[3] % 10, hz = idxs[3] % 12;
+    var rat = [0, 2, 4, 6, 8][dg % 5];
+    var expectHG = (rat + hz) % 10;
+    if (hg !== expectHG) {
+      var hgIx = 0;
+      for (var k = 0; k < 60; k++) if (k % 10 === expectHG && k % 12 === hz) { hgIx = k; break; }
+      return { error: '四柱不成立：' + gzName(idxs[2]) + '日见' + ZHI[hz] + '时，时干应为「' + GAN[expectHG] + '」（即' + gzName(hgIx) + '时），请核对时柱。' };
+    }
+    return { idxs: idxs };
+  }
+  function lunarToSolar(y, m, d, leap) {
+    var LC = W.Lunar && (W.Lunar.Lunar || W.Lunar);
+    if (!LC) return { error: '农历转换组件未加载，请刷新页面重试。' };
+    y = +y; m = +m; d = +d;
+    if (!(y >= 1900 && y <= 2100)) return { error: '农历年份需在 1900–2100 之间。' };
+    if (!(m >= 1 && m <= 12)) return { error: '农历月份需在 1–12 之间。' };
+    if (!(d >= 1 && d <= 30)) return { error: '农历日期需在 1–30 之间。' };
+    try {
+      var lm = LC.fromYmd(y, leap ? -m : m, d);
+      var sol = lm.getSolar();
+      return {
+        y: sol.getYear(), m: sol.getMonth(), d: sol.getDay(),
+        text: '农历' + lm.getYear() + '年' + lm.getMonthInChinese() + '月' + lm.getDayInChinese()
+      };
+    } catch (e) {
+      var msg = e && e.message ? String(e.message) : '';
+      var CNM = ['正', '二', '三', '四', '五', '六', '七', '八', '九', '十', '冬', '腊'];
+      if (/wrong lunar year/i.test(msg)) return { error: '农历' + y + '年没有闰' + (CNM[m - 1] || m) + '月；如记错闰月，请取消勾选「闰月」。' };
+      if (/days in lunar year/i.test(msg)) {
+        var dm = msg.match(/only (\d+) days/i);
+        return { error: '农历' + y + '年' + (leap ? '闰' : '') + (CNM[m - 1] || m) + '月只有' + (dm ? dm[1] : '29') + '天，没有' + d + '日。' };
+      }
+      return { error: '农历日期不存在，请检查年月日。' };
+    }
+  }
+  function baziFromBirth(b) {
+    if (!b) return null;
+    var mode = b.mode || 'solar';
+    if (mode === 'gz') {
+      var v = validateGZPillars(b);
+      if (v.error) throw new Error(v.error);
+      var r = baziFromIdxs(v.idxs);
+      if (r) r.inputMode = 'gz';
+      return r;
+    }
+    if (mode === 'lunar') {
+      var ls = lunarToSolar(b.y, b.m, b.d, !!b.leap);
+      if (ls.error) throw new Error(ls.error);
+      var hh = (b.hh != null && b.hh !== '') ? +b.hh : 12;
+      var mi = (b.mi != null && b.mi !== '') ? +b.mi : 0;
+      var bzL = baziCompute(ls.y, ls.m, ls.d, hh, mi);
+      if (bzL) {
+        bzL.inputMode = 'lunar';
+        bzL.lunarText = ls.text + '（合公历 ' + ls.y + '年' + ls.m + '月' + ls.d + '日）';
+      }
+      return bzL;
+    }
+    if (b.y && b.m && b.d) {
+      var hs = (b.hh != null && b.hh !== '') ? +b.hh : 12;
+      var ms = (b.mi != null && b.mi !== '') ? +b.mi : 0;
+      return baziCompute(+b.y, +b.m, +b.d, hs, ms);
+    }
+    return null;
   }
 
   /* ---------- 姓名卦象 ---------- */
@@ -415,8 +514,9 @@
 
     /* 八字 */
     var bz = null;
-    if (opts.birth && opts.birth.y && opts.birth.m && opts.birth.d) {
-      try { bz = baziCompute(+opts.birth.y, +opts.birth.m, +opts.birth.d, +(opts.birth.hh || 12), +(opts.birth.mi || 0)); } catch (e) { bz = null; }
+    if (opts.birth) {
+      try { bz = baziFromBirth(opts.birth); } catch (e) { return { error: (e && e.message) ? e.message : '生辰无法换算，请检查日期。' }; }
+      if (!bz) return { error: '生辰信息不完整，无法推算四柱。' };
     }
     /* 生肖 */
     var animal = opts.zodiac && opts.zodiac !== 'auto' ? opts.zodiac : (bz ? bz.zodiac : '');
@@ -528,8 +628,9 @@
     var sinfos = sur.split('').map(charInfo);
     if (sinfos.some(function (i) { return i.missing; })) return { error: '姓氏中有字未收录。' };
     var bz = null;
-    if (opts.birth && opts.birth.y && opts.birth.m && opts.birth.d) {
-      try { bz = baziCompute(+opts.birth.y, +opts.birth.m, +opts.birth.d, +(opts.birth.hh || 12), +(opts.birth.mi || 0)); } catch (e) { bz = null; }
+    if (opts.birth) {
+      try { bz = baziFromBirth(opts.birth); } catch (e) { return { error: (e && e.message) ? e.message : '生辰无法换算，请检查日期。' }; }
+      if (!bz) return { error: '生辰信息不完整，无法推算四柱。' };
     }
     var xiSet = opts.wx && opts.wx.length ? opts.wx.slice() : (bz ? bz.xi.slice() : []);
     var animal = opts.zodiac && opts.zodiac !== 'auto' ? opts.zodiac : (bz ? bz.zodiac : '');
@@ -628,7 +729,7 @@
   var API = {
     charInfo: charInfo, wuge: wuge, shuliEntry: shuliEntry, shuliWx: shuliWx,
     sancaiOf: sancaiOf, sanYun: sanYun, phonetics: phonetics,
-    zodiacJudge: zodiacJudge, baziCompute: baziCompute, nameGua: nameGua,
+    zodiacJudge: zodiacJudge, baziCompute: baziCompute, baziFromBirth: baziFromBirth, lunarToSolar: lunarToSolar, parseGZ: parseGZ, gzName: gzName, nameGua: nameGua,
     analyze: analyze, suggest: suggest, ANIMALS: ANIMALS, ZHI_SX: ZHI_SX
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

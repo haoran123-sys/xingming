@@ -42,13 +42,64 @@
   }
   bindBirth('a-birth-on', 'a-birth-row'); bindBirth('n-birth-on', 'n-birth-row');
 
+  /* ---------- 历法切换（公历 / 农历 / 干支） ---------- */
+  var GAN_S = '甲乙丙丁戊己庚辛壬癸', ZHI_S = '子丑寅卯辰巳午未申酉戌亥';
+  function fillGZSelects(p) {
+    ['ygz', 'mgz', 'dgz', 'hgz'].forEach(function (k) {
+      var sel = $('#' + p + '-' + k); if (!sel) return;
+      var h = '<option value="">请选择</option>';
+      for (var i = 0; i < 60; i++) {
+        var gz = GAN_S.charAt(i % 10) + ZHI_S.charAt(i % 12);
+        h += '<option value="' + gz + '">' + gz + '</option>';
+      }
+      sel.innerHTML = h;
+    });
+  }
+  fillGZSelects('a'); fillGZSelects('n');
+
+  var BIRTH_TIPS = {
+    solar: '按公历填写，节气时刻已内置；23 点后按次日子时计。八字只用于取「喜用五行」合参姓名。',
+    lunar: '按农历填写（闰月请勾选「闰月」），自动换算公历后排四柱；23 点后按次日子时计。',
+    gz: '直接选四柱干支（年、月、日、时柱各为六十甲子）；月干按五虎遁、时干按五鼠遁校验。'
+  };
+  function setBirthMode(p, mode) {
+    if (mode !== 'lunar' && mode !== 'gz') mode = 'solar';
+    var row = $('#' + p + '-birth-row'); if (!row) return;
+    row.dataset.mode = mode;
+    $$('#' + p + '-mode button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === mode); });
+    $$('.bf-num', row).forEach(function (el) { el.classList.toggle('bf-hide', mode === 'gz'); });
+    var gzWrap = $('#' + p + '-gz-wrap'); if (gzWrap) gzWrap.classList.toggle('on', mode === 'gz');
+    var leapBox = $('#' + p + '-leap-box'); if (leapBox) leapBox.classList.toggle('bf-hide', mode !== 'lunar');
+    var yLabel = $('#' + p + '-y').closest('.field').querySelector('label');
+    if (yLabel) yLabel.textContent = mode === 'lunar' ? '农历年' : '公历年';
+    var tip = $('#' + p + '-birth-tip');
+    if (tip) tip.textContent = BIRTH_TIPS[mode];
+    row.querySelectorAll('.field').forEach(function (f) { f.classList.remove('miss'); });
+  }
+  seg('a-mode', function (v) { setBirthMode('a', v); });
+  seg('n-mode', function (v) { setBirthMode('n', v); });
+  setBirthMode('a', 'solar'); setBirthMode('n', 'solar');
+
+  function markMiss(bad) {
+    bad.forEach(function (b) { var el = $('#' + b.id); if (el) el.closest('.field').classList.add('miss'); });
+  }
   function readBirth(p, on) {
     if (!on) return null;
-    ['y', 'm', 'd', 'hh', 'mi'].forEach(function (k) {
-      var el = $('#' + p + '-' + k); if (el) el.closest('.field').classList.remove('miss');
-    });
+    var row = $('#' + p + '-birth-row');
+    row.querySelectorAll('.field').forEach(function (f) { f.classList.remove('miss'); });
+    var mode = segVal(p + '-mode') || 'solar';
+    if (mode === 'gz') {
+      var ks = [['ygz', '年柱'], ['mgz', '月柱'], ['dgz', '日柱'], ['hgz', '时柱']];
+      var missingGz = [], gz = {};
+      ks.forEach(function (it) {
+        var el = $('#' + p + '-' + it[0]); gz[it[0]] = el.value;
+        if (!el.value) { el.closest('.field').classList.add('miss'); missingGz.push({ id: p + '-' + it[0], label: it[1] }); }
+      });
+      if (missingGz.length) return { _missing: missingGz };
+      return { mode: 'gz', yearGZ: gz.ygz, monthGZ: gz.mgz, dayGZ: gz.dgz, hourGZ: gz.hgz };
+    }
     var missing = [];
-    [['y', '公历年'], ['m', '月'], ['d', '日']].forEach(function (it) {
+    [['y', mode === 'lunar' ? '农历年' : '公历年'], ['m', '月'], ['d', '日']].forEach(function (it) {
       var el = $('#' + p + '-' + it[0]);
       if (!el || el.value.trim() === '') {
         if (el) el.closest('.field').classList.add('miss');
@@ -57,31 +108,53 @@
     });
     if (missing.length) return { _missing: missing };
     var y = +$('#' + p + '-y').value, m = +$('#' + p + '-m').value, d = +$('#' + p + '-d').value;
-    var hh = $('#' + p + '-hh').value === '' ? 12 : +$('#' + p + '-hh').value;
-    var mi = $('#' + p + '-mi').value === '' ? 0 : +$('#' + p + '-mi').value;
+    var hhRaw = $('#' + p + '-hh').value, miRaw = $('#' + p + '-mi').value;
+    var hh = hhRaw === '' ? 12 : +hhRaw, mi = miRaw === '' ? 0 : +miRaw;
     var bad = [];
-    if (y < 1900 || y > 2100) bad.push({ id: p + '-y', label: '公历年（1900–2100）' });
-    if (m < 1 || m > 12) bad.push({ id: p + '-m', label: '月（1–12）' });
-    if (d < 1 || d > 31) bad.push({ id: p + '-d', label: '日（1–31）' });
-    if (hh < 0 || hh > 23) bad.push({ id: p + '-hh', label: '时（0–23）' });
-    if (mi < 0 || mi > 59) bad.push({ id: p + '-mi', label: '分（0–59）' });
-    if (bad.length) {
-      bad.forEach(function (b) { var el = $('#' + b.id); if (el) el.closest('.field').classList.add('miss'); });
-      return { _missing: bad };
+    if (mode === 'lunar') {
+      if (!(y >= 1900 && y <= 2100)) bad.push({ id: p + '-y', label: '农历年（1900–2100）' });
+      if (!(m >= 1 && m <= 12)) bad.push({ id: p + '-m', label: '月（1–12）' });
+      if (!(d >= 1 && d <= 30)) bad.push({ id: p + '-d', label: '日（1–30）' });
+      if (hh < 0 || hh > 23 || isNaN(hh)) bad.push({ id: p + '-hh', label: '时（0–23）' });
+      if (mi < 0 || mi > 59 || isNaN(mi)) bad.push({ id: p + '-mi', label: '分（0–59）' });
+      if (bad.length) { markMiss(bad); return { _missing: bad }; }
+      var leap = $('#' + p + '-leap').checked;
+      var ls = E.lunarToSolar(y, m, d, leap);
+      if (ls.error) return { _missing: [{ id: p + '-' + (leap ? 'm' : 'd'), label: '农历日期' }], _error: ls.error };
+      return { mode: 'lunar', y: y, m: m, d: d, leap: leap, hh: hh, mi: mi };
     }
-    return { y: y, m: m, d: d, hh: hh, mi: mi };
+    if (!(y >= 1900 && y <= 2100)) bad.push({ id: p + '-y', label: '公历年（1900–2100）' });
+    if (!(m >= 1 && m <= 12)) bad.push({ id: p + '-m', label: '月（1–12）' });
+    if (!(d >= 1 && d <= 31)) bad.push({ id: p + '-d', label: '日（1–31）' });
+    if (hh < 0 || hh > 23 || isNaN(hh)) bad.push({ id: p + '-hh', label: '时（0–23）' });
+    if (mi < 0 || mi > 59 || isNaN(mi)) bad.push({ id: p + '-mi', label: '分（0–59）' });
+    if (!bad.length) {
+      var dt = new Date(Date.UTC(y, m - 1, d));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() + 1 !== m || dt.getUTCDate() !== d) bad.push({ id: p + '-d', label: '日（该月无此日）' });
+    }
+    if (bad.length) { markMiss(bad); return { _missing: bad }; }
+    return { mode: 'solar', y: y, m: m, d: d, hh: hh, mi: mi };
   }
   function showBirthError(box, p, birth) {
     var miss = (birth && birth._missing) || [];
-    var labels = miss.map(function (x) { return x.label; });
-    if (!labels.length) labels = ['公历年', '月', '日'];
-    box.innerHTML = '<div class="err">生辰还没填完整：请填写「' + esc(labels.join('、')) + '」，时、分可留空（默认 12:00）。</div>';
-    var firstId = miss.length ? miss[0].id : (p + '-y');
-    var first = $('#' + firstId);
+    var first = miss.length ? $('#' + miss[0].id) : $('#' + p + '-y');
+    if (birth && birth._error) {
+      box.innerHTML = '<div class="err">' + esc(birth._error) + '</div>';
+    } else {
+      var labels = miss.map(function (x) { return x.label; });
+      if (!labels.length) labels = ['公历年', '月', '日'];
+      box.innerHTML = '<div class="err">生辰还没填完整：请填写「' + esc(labels.join('、')) + '」，时、分可留空（默认 12:00）。</div>';
+    }
     if (first) {
       first.scrollIntoView({ behavior: 'smooth', block: 'center' });
       setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }, 250);
     }
+  }
+  function copyBirth(from, to) {
+    setBirthMode(to, segVal(from + '-mode') || 'solar');
+    ['y', 'm', 'd', 'hh', 'mi'].forEach(function (k) { $('#' + to + '-' + k).value = $('#' + from + '-' + k).value; });
+    $('#' + to + '-leap').checked = $('#' + from + '-leap').checked;
+    ['ygz', 'mgz', 'dgz', 'hgz'].forEach(function (k) { $('#' + to + '-' + k).value = $('#' + from + '-' + k).value; });
   }
 
   /* ---------- 五行按钮 ---------- */
@@ -227,7 +300,9 @@
     }
     if (r.bazi) {
       var bz = r.bazi;
-      h += '<div style="margin-top:20px;font-size:13.5px;color:var(--ink2)">四柱 · 日主 <b>' + bz.dayGan + bz.dayMaster + '</b>（' + bz.level + '）</div>';
+      if (bz.lunarText) h += '<div style="margin-top:18px;font-size:12.5px;color:var(--muted);letter-spacing:.03em">生辰录入：' + esc(bz.lunarText) + '，四柱按节气推排。</div>';
+      else if (bz.inputMode === 'gz') h += '<div style="margin-top:18px;font-size:12.5px;color:var(--muted);letter-spacing:.03em">生辰录入：直接录入四柱干支（已校验五虎遁、五鼠遁）。</div>';
+      h += '<div style="margin-top:' + (bz.lunarText || bz.inputMode === 'gz' ? '8' : '20') + 'px;font-size:13.5px;color:var(--ink2)">四柱 · 日主 <b>' + bz.dayGan + bz.dayMaster + '</b>（' + bz.level + '）</div>';
       h += '<div class="pillars">';
       bz.pillars.forEach(function (p) {
         h += '<div class="pil"><div class="pl">' + p.label + '柱 · ' + esc(p.god) + '</div><div class="pg"><span class="gan">' + p.gan + '</span>' + p.zhi + '</div><div class="pw">' + p.ganWx + ' · ' + p.zhiWx + '</div><div class="pd">藏干 ' + p.cang.map(function (c) { return c.gan + '（' + c.god + '）'; }).join(' ') + '</div></div>';
@@ -236,7 +311,7 @@
       h += '<div class="xi-line"><span>喜用</span>' + bz.xi.map(function (w) { return '<span class="xi-tag">' + w + '</span>'; }).join('') + '<span style="margin-left:8px">忌</span>' + bz.ji.map(function (w) { return '<span class="ji-tag">' + w + '</span>'; }).join('') + '</div>';
       h += '<p style="font-size:13.5px;color:var(--ink2);line-height:1.85;margin-top:10px">' + esc(bz.xiText) + '</p>';
     } else {
-      h += '<div style="margin-top:16px;font-size:13px;color:var(--muted);padding-top:14px;border-top:1px dashed var(--line)">未勾选「合参生辰八字」：不推四柱与喜用神，仅按生肖与字义五行作参考。勾选并填写公历生辰后重新起盘即可合参。</div>';
+      h += '<div style="margin-top:16px;font-size:13px;color:var(--muted);padding-top:14px;border-top:1px dashed var(--line)">未勾选「合参生辰八字」：不推四柱与喜用神，仅按生肖与字义五行作参考。勾选并填写生辰（公历 / 农历 / 干支均可）后重新起盘即可合参。</div>';
     }
     h += '</div>';
 
@@ -264,7 +339,7 @@
     var on = $('#a-birth-on').checked;
     var birth = readBirth('a', on);
     if (on && !birth) { showBirthError(box, 'a', null); return; }
-    if (on && birth._missing) { showBirthError(box, 'a', birth); return; }
+    if (on && (birth._missing || birth._error)) { showBirthError(box, 'a', birth); return; }
     var r = E.analyze({
       surname: sur, given: giv, gender: segVal('a-gender'),
       zodiac: $('#a-zodiac').value, birth: birth
@@ -280,6 +355,7 @@
   $('#a-demo').addEventListener('click', function () {
     $('#a-sur').value = '赵'; $('#a-giv').value = '飞龙';
     $('#a-birth-on').checked = true; $('#a-birth-row').classList.add('on');
+    setBirthMode('a', 'solar');
     $('#a-y').value = 1994; $('#a-m').value = 2; $('#a-d').value = 20; $('#a-hh').value = 10; $('#a-mi').value = 0;
     $('#a-zodiac').value = 'auto';
     runAnalyze();
@@ -293,7 +369,7 @@
     var birth = readBirth('n', on);
     if (!sur) { box.innerHTML = '<div class="err">请先填写姓氏。</div>'; return; }
     if (on && !birth) { showBirthError(box, 'n', null); return; }
-    if (on && birth._missing) { showBirthError(box, 'n', birth); return; }
+    if (on && (birth._missing || birth._error)) { showBirthError(box, 'n', birth); return; }
     box.innerHTML = '<div class="card"><div class="loading">正在推演候选 …</div></div>';
     setTimeout(function () {
       var r = E.suggest({
@@ -319,9 +395,9 @@
         el.addEventListener('click', function () {
           $('#a-sur').value = el.dataset.sur; $('#a-giv').value = el.dataset.giv;
           $('#a-zodiac').value = 'auto';
-          if ($('#n-birth-on').checked && $('#n-y').value) {
+          if ($('#n-birth-on').checked) {
             $('#a-birth-on').checked = true; $('#a-birth-row').classList.add('on');
-            ['y', 'm', 'd', 'hh', 'mi'].forEach(function (k) { $('#a-' + k).value = $('#n-' + k).value; });
+            copyBirth('n', 'a');
           }
           $$('.tab').forEach(function (x) { x.classList.toggle('on', x.dataset.tab === 'analyze'); });
           $$('.panel').forEach(function (p) { p.classList.toggle('on', p.id === 'panel-analyze'); });
@@ -337,11 +413,23 @@
   (function () {
     var q = {}; (location.search || '').replace(/^\?/, '').split('&').forEach(function (kv) { if (!kv) return; var p = kv.split('='); q[decodeURIComponent(p[0])] = decodeURIComponent((p[1] || '').replace(/\+/g, ' ')); });
     if (!q.sur) return;
+    function applyBirthQuery(p, q) {
+      var mode = (q.mode === 'lunar' || q.mode === 'gz') ? q.mode : 'solar';
+      if (!(q.y || q.ygz || q.mgz || q.dgz || q.hgz || q.mode)) return;
+      $('#' + p + '-birth-on').checked = true; $('#' + p + '-birth-row').classList.add('on');
+      setBirthMode(p, mode);
+      if (mode === 'gz') {
+        ['ygz', 'mgz', 'dgz', 'hgz'].forEach(function (k) { if (q[k]) $('#' + p + '-' + k).value = q[k]; });
+      } else {
+        ['y', 'm', 'd', 'hh', 'mi'].forEach(function (k) { if (q[k] != null) $('#' + p + '-' + k).value = q[k]; });
+        if (q.leap === '1' || q.leap === 'true') $('#' + p + '-leap').checked = true;
+      }
+    }
     if (q.tab === 'naming') {
       $('#n-sur').value = q.sur;
       if (q.gender) { $$('#n-gender button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === q.gender); }); }
       if (q.len) { $$('#n-len button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === q.len); }); }
-      if (q.y) { $('#n-birth-on').checked = true; $('#n-birth-row').classList.add('on'); ['y', 'm', 'd', 'hh', 'mi'].forEach(function (k) { if (q[k]) $('#n-' + k).value = q[k]; }); }
+      applyBirthQuery('n', q);
       $$('.tab').forEach(function (x) { x.classList.toggle('on', x.dataset.tab === 'naming'); });
       $$('.panel').forEach(function (p) { p.classList.toggle('on', p.id === 'panel-naming'); });
       runSuggest(); return;
@@ -349,7 +437,7 @@
     $('#a-sur').value = q.sur; $('#a-giv').value = q.giv || '';
     if (q.gender) { $$('#a-gender button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === q.gender); }); }
     if (q.zodiac) $('#a-zodiac').value = q.zodiac;
-    if (q.y) { $('#a-birth-on').checked = true; $('#a-birth-row').classList.add('on'); ['y', 'm', 'd', 'hh', 'mi'].forEach(function (k) { if (q[k] != null) $('#a-' + k).value = q[k]; }); }
+    applyBirthQuery('a', q);
     runAnalyze();
   })();
 })();
