@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>浩然姓名学排盘</title>
+<style>
+:root{
+  --red:#9c3232; --red-soft:#b04a45; --ink:#22201e; --ink2:#4b4641; --muted:#8a8178;
+  --line:#e4dbd3; --line2:#efe9e3; --paper:#ffffff; --bg:#fbf9f6; --chip:#f6f0ea;
+  --gold:#b08a4f; --green:#4f7a5a;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;font-size:15px;line-height:1.7;letter-spacing:.01em}
+.serif{font-family:"Songti SC","STSong","Noto Serif SC","SimSun",serif}
+.wrap{max-width:920px;margin:0 auto;padding:0 20px}
+a{color:var(--red);text-decoration:none}
+
+/* 顶部 */
+.top{border-bottom:1px solid var(--line);background:var(--paper)}
+.top .wrap{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding-top:30px;padding-bottom:0}
+.brand{min-width:0}
+.eyebrow{font-size:12px;letter-spacing:.32em;color:var(--muted);margin-bottom:10px}
+h1{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-weight:700;font-size:40px;letter-spacing:.16em;line-height:1.15;color:var(--ink)}
+h1 em{font-style:normal;color:var(--red)}
+.sub{font-size:12.5px;color:var(--muted);letter-spacing:.12em;margin-top:10px;padding-bottom:20px}
+.tabs{display:flex;gap:0;flex-shrink:0}
+.tab{appearance:none;background:none;border:0;font:inherit;font-size:15px;letter-spacing:.14em;color:var(--muted);padding:12px 4px 14px;margin-left:26px;cursor:pointer;border-bottom:2px solid transparent;transition:.15s}
+.tab.on{color:var(--red);border-bottom-color:var(--red);font-weight:600}
+.tab:hover{color:var(--red)}
+
+main{padding:26px 0 60px}
+.panel{display:none}
+.panel.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* 表单 */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:2px;padding:22px 24px;margin-bottom:16px;box-shadow:0 1px 0 rgba(60,40,20,.02)}
+.form-row{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:12px;color:var(--muted);letter-spacing:.12em}
+.field input,.field select{height:42px;border:1px solid var(--line);background:#fff;border-radius:2px;padding:0 12px;font:inherit;font-size:17px;color:var(--ink);outline:none;min-width:0}
+.field input:focus,.field select:focus{border-color:var(--red)}
+.field.sur input{width:96px;font-size:22px;font-family:"Songti SC","STSong",serif;font-weight:700;text-align:center;letter-spacing:.08em}
+.field.giv input{width:150px;font-size:22px;font-family:"Songti SC","STSong",serif;font-weight:700;text-align:center;letter-spacing:.1em}
+.field select{font-size:14px;padding-right:26px}
+.seg{display:flex;border:1px solid var(--line);border-radius:2px;overflow:hidden;height:42px}
+.seg button{appearance:none;border:0;background:#fff;font:inherit;font-size:14px;padding:0 16px;color:var(--ink2);cursor:pointer;letter-spacing:.1em}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--red);color:#fff}
+.btn{appearance:none;border:1px solid var(--red);background:var(--red);color:#fff;font:inherit;font-size:15px;letter-spacing:.3em;padding:0 30px;height:42px;border-radius:2px;cursor:pointer;transition:.15s;text-indent:.3em}
+.btn:hover{background:#872a2a;border-color:#872a2a}
+.btn.ghost{background:#fff;color:var(--red)}
+.btn.ghost:hover{background:#faf3f2}
+.btn:disabled{opacity:.5;cursor:default}
+.form-tip{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.6}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{appearance:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 14px;font:inherit;font-size:13px;color:var(--ink2);cursor:pointer;letter-spacing:.06em}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.birth-row{display:none;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:16px;padding-top:16px;border-top:1px dashed var(--line)}
+.birth-row.on{display:flex}
+.birth-row input{width:78px;height:36px;font-size:14px;padding:0 8px}
+.birth-row input.yr{width:92px}
+.birth-row label{font-size:11.5px;color:var(--muted);letter-spacing:.08em}
+.check{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2);cursor:pointer;user-select:none}
+.check input{accent-color:var(--red);width:15px;height:15px}
+
+/* 结果头 */
+.hero{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:26px 26px 22px;border-bottom:1px solid var(--line2)}
+.hero .name{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-weight:700;font-size:46px;letter-spacing:.16em;line-height:1.15}
+.hero .py{font-size:13px;color:var(--muted);letter-spacing:.16em;margin-top:8px;font-family:Georgia,serif}
+.hero .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tag{font-size:12px;color:var(--ink2);background:var(--chip);padding:3px 10px;border-radius:2px;letter-spacing:.06em}
+.seal{flex-shrink:0;text-align:center;width:112px;height:112px;border:1px solid var(--red);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;background:#fff}
+.seal::before{content:"";position:absolute;inset:4px;border:1px solid rgba(156,50,50,.35);pointer-events:none}
+.seal .num{font-family:Georgia,"Times New Roman",serif;font-size:38px;line-height:1;color:var(--red);font-weight:700}
+.seal .u{font-size:10px;letter-spacing:.2em;color:var(--muted);margin-top:2px}
+.seal .g{font-size:12.5px;letter-spacing:.24em;color:var(--red);margin-top:4px;text-indent:.24em;font-family:"Songti SC","STSong",serif}
+
+/* 区块标题 */
+.sec-h{display:flex;align-items:baseline;gap:12px;margin:26px 2px 12px}
+.sec-h h2{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-weight:700;font-size:19px;letter-spacing:.2em;color:var(--ink)}
+.sec-h span{font-size:11.5px;color:var(--muted);letter-spacing:.14em}
+.sec-h::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* 五格 */
+.wuge{display:grid;grid-template-columns:repeat(5,1fr);gap:0;border:1px solid var(--line);background:#fff}
+.ge{padding:18px 8px 16px;text-align:center;border-right:1px solid var(--line2);position:relative}
+.ge:last-child{border-right:0}
+.ge .role{font-size:11px;color:var(--muted);letter-spacing:.16em}
+.ge .gz{font-size:14px;letter-spacing:.2em;margin-top:6px;color:var(--ink2);font-family:"Songti SC","STSong",serif;font-weight:700}
+.ge .n{font-family:Georgia,"Times New Roman",serif;font-size:36px;line-height:1.15;margin-top:8px;font-weight:700;color:var(--ink)}
+.ge.tian .n{color:var(--muted)}
+.ge .wx{display:inline-block;margin-top:8px;font-size:12px;color:var(--ink2);border:1px solid var(--line);padding:1px 8px;border-radius:2px;letter-spacing:.1em}
+.lv{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:2px;letter-spacing:.14em;margin-top:10px;border:1px solid transparent}
+.lv-大吉{color:#fff;background:var(--red)}
+.lv-吉{color:var(--red);border-color:rgba(156,50,50,.45);background:#fbf3f2}
+.lv-半吉{color:#8a6a35;border-color:#e2d2b3;background:#faf6ee}
+.lv-凶{color:#6f6a64;border-color:var(--line);background:#f4f1ed}
+.lv-大凶{color:#fff;background:#5a5550}
+.lv-平{color:#6f6a64;border-color:var(--line);background:#f4f1ed}
+.lv-宜{color:#fff;background:var(--red)}
+.lv-参半{color:#8a6a35;border-color:#e2d2b3;background:#faf6ee}
+.lv-忌{color:#fff;background:#5a5550}
+.ge .w{font-size:11px;color:var(--muted);margin-top:8px}
+.ge.tian{background:#fcfaf8}
+
+.sancai-strip{display:flex;align-items:center;gap:16px;padding:14px 18px;border:1px solid var(--line);border-top:0;background:#fcfaf8;flex-wrap:wrap}
+.sancai-strip .combo{font-family:"Songti SC","STSong",serif;font-size:22px;font-weight:700;letter-spacing:.24em;color:var(--red);text-indent:.24em}
+.sancai-strip .txt{flex:1;min-width:220px;font-size:13px;color:var(--ink2);line-height:1.7}
+
+/* 两栏评分 */
+.score-grid{display:grid;grid-template-columns:300px 1fr;gap:0;border:1px solid var(--line);background:#fff}
+.radar-box{padding:16px 10px;border-right:1px solid var(--line2);display:flex;align-items:center;justify-content:center}
+.radar-box svg{width:100%;max-width:270px;height:auto;display:block}
+.dims{padding:18px 22px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.dim{display:grid;grid-template-columns:86px 1fr 44px;align-items:center;gap:12px}
+.dim .k{font-size:13.5px;color:var(--ink2);letter-spacing:.08em}
+.dim .bar{height:5px;background:#f0eae4;border-radius:2px;overflow:hidden}
+.dim .bar i{display:block;height:100%;background:var(--red);border-radius:2px}
+.dim .bar i.warn{background:#b08a4f}
+.dim .bar i.bad{background:#6f6a64}
+.dim .v{font-family:Georgia,serif;font-size:17px;color:var(--ink);text-align:right}
+.dim .v small{font-size:11px;color:var(--muted);font-family:inherit}
+.dim-note{font-size:12px;color:var(--muted);line-height:1.6;padding-top:10px;border-top:1px dashed var(--line)}
+
+/* 详解条目 */
+.item{padding:18px 2px;border-bottom:1px solid var(--line2)}
+.item:last-child{border-bottom:0}
+.item-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.item-h .t{font-family:"Songti SC","STSong",serif;font-weight:700;font-size:16.5px;letter-spacing:.1em}
+.item-h .num{font-family:Georgia,serif;font-size:15px;color:var(--red)}
+.item-h .poem{font-size:13px;color:var(--muted);letter-spacing:.1em}
+.item p{font-size:14px;color:var(--ink2);margin-top:8px;line-height:1.85;text-align:justify}
+.kws{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.kw{font-size:11.5px;color:var(--muted);border:1px solid var(--line2);padding:1px 8px;border-radius:2px}
+.item .small{font-size:12.5px;color:var(--muted);margin-top:6px}
+
+/* 三运 */
+.yun{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line);background:#fff;margin-top:14px}
+.yun .y{padding:16px 16px;border-right:1px solid var(--line2)}
+.yun .y:last-child{border-right:0}
+.yun .yn{font-size:13px;color:var(--muted);letter-spacing:.14em;display:flex;align-items:center;gap:8px}
+.yun .yr{font-size:12px;color:var(--muted);margin-top:6px;letter-spacing:.06em}
+.yun .yt{font-size:13.5px;color:var(--ink2);line-height:1.75;margin-top:6px;text-align:justify}
+
+/* 字卡 */
+.chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.ch{border:1px solid var(--line);background:#fff;padding:16px 16px 14px;display:flex;gap:14px;align-items:flex-start}
+.ch .big{font-family:"Songti SC","STSong",serif;font-weight:700;font-size:44px;line-height:1;color:var(--ink);flex-shrink:0}
+.ch .meta{font-size:12px;color:var(--muted);line-height:1.9}
+.ch .meta b{color:var(--ink2);font-weight:500}
+.ch .def{font-size:13px;color:var(--ink2);margin-top:8px;line-height:1.7;grid-column:1/-1}
+.ch.all{flex-wrap:wrap}
+
+/* 音律 */
+.tone-line{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tone-chip{border:1px solid var(--line);background:#fff;padding:8px 14px;font-size:13px;color:var(--ink2);display:flex;flex-direction:column;align-items:center;min-width:74px}
+.tone-chip b{font-family:"Songti SC","STSong",serif;font-size:22px;color:var(--ink);line-height:1.3}
+.tone-chip span{font-size:11px;color:var(--muted);letter-spacing:.08em;margin-top:2px}
+.phon-note{font-size:13.5px;color:var(--ink2);margin-top:12px;line-height:1.8}
+
+/* 八字 */
+.pillars{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line);background:#fff;margin-top:14px}
+.pil{padding:14px 8px;text-align:center;border-right:1px solid var(--line2)}
+.pil:last-child{border-right:0}
+.pil .pl{font-size:11px;color:var(--muted);letter-spacing:.16em}
+.pil .pg{font-family:"Songti SC","STSong",serif;font-weight:700;font-size:26px;letter-spacing:.12em;margin-top:6px}
+.pil .pg .gan{color:var(--red)}
+.pil .pw{font-size:11.5px;color:var(--muted);margin-top:4px}
+.pil .pd{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.6}
+.xi-line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;font-size:13px;color:var(--ink2)}
+.xi-tag{border:1px solid rgba(156,50,50,.4);color:var(--red);padding:2px 10px;border-radius:2px;font-size:12.5px;letter-spacing:.08em}
+.ji-tag{border:1px solid var(--line);color:var(--muted);padding:2px 10px;border-radius:2px;font-size:12.5px;letter-spacing:.08em}
+.zj-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+.zj-card{border:1px solid var(--line);padding:12px 14px;background:#fff;flex:1;min-width:220px}
+.zj-card .zc{display:flex;align-items:center;gap:10px}
+.zj-card .zc b{font-family:"Songti SC","STSong",serif;font-size:24px}
+.zj-card .hits{font-size:12.5px;color:var(--ink2);margin-top:6px;line-height:1.7}
+.zj-card .bad{color:#7a5a52}
+
+/* 卦象 */
+.gua-wrap{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);background:#fff}
+.gua{padding:18px 20px}
+.gua+.gua{border-left:1px solid var(--line2)}
+.gua .gl{font-size:11.5px;color:var(--muted);letter-spacing:.18em;display:flex;align-items:center;gap:8px}
+.gua .gn{font-family:"Songti SC","STSong",serif;font-weight:700;font-size:28px;letter-spacing:.12em;margin-top:8px}
+.gua .gt{font-size:13.5px;color:var(--ink2);line-height:1.8;margin-top:8px}
+.gua-formula{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.8;padding-top:12px;border-top:1px dashed var(--line)}
+
+/* 断语 */
+.verdict{counter-reset:v;margin-top:4px}
+.vd{display:flex;gap:14px;padding:13px 0;border-bottom:1px solid var(--line2);font-size:14px;color:var(--ink2);line-height:1.85;text-align:justify}
+.vd:last-child{border-bottom:0}
+.vd::before{counter-increment:v;content:counter(v,decimal-leading-zero);font-family:Georgia,serif;font-size:13px;color:var(--red);flex-shrink:0;padding-top:3px;letter-spacing:.06em}
+.advice{margin-top:6px}
+.advice li{list-style:none;position:relative;padding:8px 0 8px 18px;font-size:14px;color:var(--ink2);line-height:1.8}
+.advice li::before{content:"";position:absolute;left:2px;top:16px;width:5px;height:5px;background:var(--red);transform:rotate(45deg)}
+
+/* 起名 */
+.name-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.nm{border:1px solid var(--line);background:#fff;padding:16px 18px;cursor:pointer;transition:.15s;position:relative}
+.nm:hover{border-color:var(--red);box-shadow:0 4px 14px rgba(156,50,50,.08)}
+.nm .top-line{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.nm .nname{font-family:"Songti SC","STSong",serif;font-weight:700;font-size:30px;letter-spacing:.14em}
+.nm .nscore{font-family:Georgia,serif;font-size:22px;color:var(--red);font-weight:700}
+.nm .nscore small{font-size:11px;color:var(--muted);font-weight:400;margin-left:2px}
+.nm .nmeta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.nm .nmeta span{font-size:11.5px;color:var(--muted);border:1px solid var(--line2);padding:1px 7px;border-radius:2px}
+.nm .nwhy{font-size:12.5px;color:var(--ink2);margin-top:10px;line-height:1.7}
+.nm .go{position:absolute;right:14px;bottom:12px;font-size:12px;color:var(--red);letter-spacing:.08em;opacity:.75}
+.empty{padding:34px 10px;text-align:center;color:var(--muted);font-size:13.5px;letter-spacing:.08em}
+.loading{padding:30px 10px;text-align:center;color:var(--muted);font-size:13px;letter-spacing:.14em}
+
+footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:12px;color:var(--muted);line-height:1.9;letter-spacing:.04em}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.err{background:#fbf3f2;border:1px solid rgba(156,50,50,.3);color:var(--red);padding:12px 16px;font-size:13.5px;margin-bottom:14px}
+
+@media (max-width:760px){
+  .top .wrap{flex-direction:column;align-items:stretch;gap:0;padding-top:22px}
+  h1{font-size:32px}
+  .tabs{margin-top:6px}
+  .tab{margin-left:0;margin-right:26px}
+  .wuge{grid-template-columns:repeat(5,1fr)}
+  .ge{padding:12px 2px}
+  .ge .n{font-size:26px}
+  .ge .gz{font-size:12px;letter-spacing:.08em}
+  .ge .w{display:none}
+  .score-grid{grid-template-columns:1fr}
+  .radar-box{border-right:0;border-bottom:1px solid var(--line2)}
+  .yun{grid-template-columns:1fr}
+  .yun .y{border-right:0;border-bottom:1px solid var(--line2)}
+  .yun .y:last-child{border-bottom:0}
+  .gua-wrap{grid-template-columns:1fr}
+  .gua+.gua{border-left:0;border-top:1px solid var(--line2)}
+  .hero{padding:20px 16px}
+  .hero .name{font-size:36px}
+  .seal{width:92px;height:92px}
+  .seal .num{font-size:30px}
+  .card{padding:18px 16px}
+  .field.sur input{width:82px}
+  .field.giv input{width:128px}
+  .dim{grid-template-columns:76px 1fr 40px}
+}
+@media print{
+  body{background:#fff}
+  .top .tabs,.panel:not(#panel-analyze),.form-card,footer{display:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <div class="eyebrow">浩然老师 · 传统五术研习</div>
+      <h1 class="serif">姓名<em>学</em>排盘</h1>
+      <div class="sub">五格剖象 · 三才数理 · 音律字义 · 生肖八字 · 姓名卦象</div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab on" data-tab="analyze" role="tab">姓名解析</button>
+      <button class="tab" data-tab="naming" role="tab">起名选字</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ================= 姓名解析 ================= -->
+<section class="panel on" id="panel-analyze">
+  <div class="card form-card">
+    <div class="form-row">
+      <div class="field sur">
+        <label>姓</label>
+        <input id="a-sur" type="text" maxlength="2" placeholder="赵" autocomplete="off">
+      </div>
+      <div class="field giv">
+        <label>名</label>
+        <input id="a-giv" type="text" maxlength="2" placeholder="飞龙" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>性别</label>
+        <div class="seg" id="a-gender">
+          <button type="button" data-v="m" class="on">男</button>
+          <button type="button" data-v="f">女</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>生肖</label>
+        <select id="a-zodiac"></select>
+      </div>
+      <button class="btn" id="a-go">起 盘</button>
+      <button class="btn ghost" id="a-demo" type="button">示例</button>
+    </div>
+    <div style="margin-top:14px">
+      <label class="check"><input type="checkbox" id="a-birth-on"> 合参生辰八字（选填，仅在本机计算）</label>
+    </div>
+    <div class="birth-row" id="a-birth-row">
+      <div class="field"><label>公历年</label><input class="yr" id="a-y" type="number" placeholder="1994" min="1900" max="2100"></div>
+      <div class="field"><label>月</label><input id="a-m" type="number" placeholder="2" min="1" max="12"></div>
+      <div class="field"><label>日</label><input id="a-d" type="number" placeholder="20" min="1" max="31"></div>
+      <div class="field"><label>时（0–23）</label><input id="a-hh" type="number" placeholder="10" min="0" max="23"></div>
+      <div class="field"><label>分</label><input id="a-mi" type="number" placeholder="0" min="0" max="59"></div>
+      <span class="form-tip" style="margin:0 0 10px">按公历填写，节气时刻已内置；23 点后按次日子时计。八字只用于取「喜用五行」合参姓名。</span>
+    </div>
+    <div class="form-tip">复姓请直接写两字（如「欧阳」）；名填一至两字。康熙笔画、五行、拼音、释义均取自内置字库，完全离线计算。</div>
+  </div>
+  <div id="a-result"></div>
+</section>
+
+<!-- ================= 起名选字 ================= -->
+<section class="panel" id="panel-naming">
+  <div class="card form-card">
+    <div class="form-row">
+      <div class="field sur">
+        <label>姓</label>
+        <input id="n-sur" type="text" maxlength="2" placeholder="赵" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>性别</label>
+        <div class="seg" id="n-gender">
+          <button type="button" data-v="m" class="on">男</button>
+          <button type="button" data-v="f">女</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>名字字数</label>
+        <div class="seg" id="n-len">
+          <button type="button" data-v="2" class="on">双名</button>
+          <button type="button" data-v="1">单名</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>生肖</label>
+        <select id="n-zodiac"></select>
+      </div>
+      <button class="btn" id="n-go">生成候选</button>
+    </div>
+    <div style="margin-top:14px">
+      <label class="check"><input type="checkbox" id="n-birth-on"> 合参生辰八字（自动取喜用五行）</label>
+    </div>
+    <div class="birth-row" id="n-birth-row">
+      <div class="field"><label>公历年</label><input class="yr" id="n-y" type="number" placeholder="1994" min="1900" max="2100"></div>
+      <div class="field"><label>月</label><input id="n-m" type="number" placeholder="2" min="1" max="12"></div>
+      <div class="field"><label>日</label><input id="n-d" type="number" placeholder="20" min="1" max="31"></div>
+      <div class="field"><label>时（0–23）</label><input id="n-hh" type="number" placeholder="10" min="0" max="23"></div>
+      <div class="field"><label>分</label><input id="n-mi" type="number" placeholder="0" min="0" max="59"></div>
+    </div>
+    <div style="margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <span style="font-size:12px;color:var(--muted);letter-spacing:.1em">喜用五行（不选则不限）</span>
+      <div class="chips" id="n-wx">
+        <button type="button" class="chip" data-v="木">木</button>
+        <button type="button" class="chip" data-v="火">火</button>
+        <button type="button" class="chip" data-v="土">土</button>
+        <button type="button" class="chip" data-v="金">金</button>
+        <button type="button" class="chip" data-v="水">水</button>
+      </div>
+    </div>
+    <div class="form-tip">候选从精选常用的四百余个宜名用字中组合，按五格数理、三才、音律、生肖、喜用与卦象综合排序；点击候选卡片可跳转「姓名解析」查看完整断语。</div>
+  </div>
+  <div id="n-result"></div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>浩然姓名学排盘 · 纯本地静态程序，所有推演在浏览器内完成，不上传任何输入。</div>
+    <div>以传统姓名学规则推演，仅供研习参考，不构成人生决策依据。</div>
+  </div>
+</footer>
+
+<script src="chars.js"></script>
+<script src="alias.js"></script>
+<script src="shuli.js"></script>
+<script src="sancai.js"></script>
+<script src="yunshi.js"></script>
+<script src="charroots.js"></script>
+<script src="pool.js"></script>
+<script src="jie.js"></script>
+<script src="gua.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
