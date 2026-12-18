@@ -42,6 +42,8 @@ main{padding:26px 0 60px}
 .field label{font-size:12px;color:var(--muted);letter-spacing:.12em}
 .field input,.field select{height:42px;border:1px solid var(--line);background:#fff;border-radius:2px;padding:0 12px;font:inherit;font-size:17px;color:var(--ink);outline:none;min-width:0}
 .field input:focus,.field select:focus{border-color:var(--red)}
+.field.miss input{border-color:var(--red);background:#fff8f7}
+.field.miss label{color:var(--red)}
 .field.sur input{width:96px;font-size:22px;font-family:"Songti SC","STSong",serif;font-weight:700;text-align:center;letter-spacing:.08em}
 .field.giv input{width:150px;font-size:22px;font-family:"Songti SC","STSong",serif;font-weight:700;text-align:center;letter-spacing:.1em}
 .field select{font-size:14px;padding-right:26px}
@@ -297,11 +299,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <label class="check"><input type="checkbox" id="a-birth-on"> 合参生辰八字（选填，仅在本机计算）</label>
     </div>
     <div class="birth-row" id="a-birth-row">
-      <div class="field"><label>公历年</label><input class="yr" id="a-y" type="number" placeholder="1994" min="1900" max="2100"></div>
-      <div class="field"><label>月</label><input id="a-m" type="number" placeholder="2" min="1" max="12"></div>
-      <div class="field"><label>日</label><input id="a-d" type="number" placeholder="20" min="1" max="31"></div>
-      <div class="field"><label>时（0–23）</label><input id="a-hh" type="number" placeholder="10" min="0" max="23"></div>
-      <div class="field"><label>分</label><input id="a-mi" type="number" placeholder="0" min="0" max="59"></div>
+      <div class="field"><label>公历年</label><input class="yr" id="a-y" type="number" min="1900" max="2100"></div>
+      <div class="field"><label>月</label><input id="a-m" type="number" min="1" max="12"></div>
+      <div class="field"><label>日</label><input id="a-d" type="number" min="1" max="31"></div>
+      <div class="field"><label>时（0–23）</label><input id="a-hh" type="number" min="0" max="23"></div>
+      <div class="field"><label>分</label><input id="a-mi" type="number" min="0" max="59"></div>
       <span class="form-tip" style="margin:0 0 10px">按公历填写，节气时刻已内置；23 点后按次日子时计。八字只用于取「喜用五行」合参姓名。</span>
     </div>
     <div class="form-tip">复姓请直接写两字（如「欧阳」）；名填一至两字。康熙笔画、五行、拼音、释义均取自内置字库，完全离线计算。</div>
@@ -341,11 +343,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <label class="check"><input type="checkbox" id="n-birth-on"> 合参生辰八字（自动取喜用五行）</label>
     </div>
     <div class="birth-row" id="n-birth-row">
-      <div class="field"><label>公历年</label><input class="yr" id="n-y" type="number" placeholder="1994" min="1900" max="2100"></div>
-      <div class="field"><label>月</label><input id="n-m" type="number" placeholder="2" min="1" max="12"></div>
-      <div class="field"><label>日</label><input id="n-d" type="number" placeholder="20" min="1" max="31"></div>
-      <div class="field"><label>时（0–23）</label><input id="n-hh" type="number" placeholder="10" min="0" max="23"></div>
-      <div class="field"><label>分</label><input id="n-mi" type="number" placeholder="0" min="0" max="59"></div>
+      <div class="field"><label>公历年</label><input class="yr" id="n-y" type="number" min="1900" max="2100"></div>
+      <div class="field"><label>月</label><input id="n-m" type="number" min="1" max="12"></div>
+      <div class="field"><label>日</label><input id="n-d" type="number" min="1" max="31"></div>
+      <div class="field"><label>时（0–23）</label><input id="n-hh" type="number" min="0" max="23"></div>
+      <div class="field"><label>分</label><input id="n-mi" type="number" min="0" max="59"></div>
     </div>
     <div style="margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
       <span style="font-size:12px;color:var(--muted);letter-spacing:.1em">喜用五行（不选则不限）</span>
@@ -381,6 +383,6 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <script src="jie.js"></script>
 <script src="gua.js"></script>
 <script src="engine.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=20261218"></script>
 </body>
 </html>

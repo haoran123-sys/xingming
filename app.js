@@ -44,9 +44,44 @@
 
   function readBirth(p, on) {
     if (!on) return null;
-    var y = $('#' + p + '-y').value, m = $('#' + p + '-m').value, d = $('#' + p + '-d').value;
-    if (!y || !m || !d) return null;
-    return { y: +y, m: +m, d: +d, hh: $('#' + p + '-hh').value === '' ? 12 : +$('#' + p + '-hh').value, mi: $('#' + p + '-mi').value === '' ? 0 : +$('#' + p + '-mi').value };
+    ['y', 'm', 'd', 'hh', 'mi'].forEach(function (k) {
+      var el = $('#' + p + '-' + k); if (el) el.closest('.field').classList.remove('miss');
+    });
+    var missing = [];
+    [['y', '公历年'], ['m', '月'], ['d', '日']].forEach(function (it) {
+      var el = $('#' + p + '-' + it[0]);
+      if (!el || el.value.trim() === '') {
+        if (el) el.closest('.field').classList.add('miss');
+        missing.push({ id: p + '-' + it[0], label: it[1] });
+      }
+    });
+    if (missing.length) return { _missing: missing };
+    var y = +$('#' + p + '-y').value, m = +$('#' + p + '-m').value, d = +$('#' + p + '-d').value;
+    var hh = $('#' + p + '-hh').value === '' ? 12 : +$('#' + p + '-hh').value;
+    var mi = $('#' + p + '-mi').value === '' ? 0 : +$('#' + p + '-mi').value;
+    var bad = [];
+    if (y < 1900 || y > 2100) bad.push({ id: p + '-y', label: '公历年（1900–2100）' });
+    if (m < 1 || m > 12) bad.push({ id: p + '-m', label: '月（1–12）' });
+    if (d < 1 || d > 31) bad.push({ id: p + '-d', label: '日（1–31）' });
+    if (hh < 0 || hh > 23) bad.push({ id: p + '-hh', label: '时（0–23）' });
+    if (mi < 0 || mi > 59) bad.push({ id: p + '-mi', label: '分（0–59）' });
+    if (bad.length) {
+      bad.forEach(function (b) { var el = $('#' + b.id); if (el) el.closest('.field').classList.add('miss'); });
+      return { _missing: bad };
+    }
+    return { y: y, m: m, d: d, hh: hh, mi: mi };
+  }
+  function showBirthError(box, p, birth) {
+    var miss = (birth && birth._missing) || [];
+    var labels = miss.map(function (x) { return x.label; });
+    if (!labels.length) labels = ['公历年', '月', '日'];
+    box.innerHTML = '<div class="err">生辰还没填完整：请填写「' + esc(labels.join('、')) + '」，时、分可留空（默认 12:00）。</div>';
+    var firstId = miss.length ? miss[0].id : (p + '-y');
+    var first = $('#' + firstId);
+    if (first) {
+      first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }, 250);
+    }
   }
 
   /* ---------- 五行按钮 ---------- */
@@ -228,7 +263,8 @@
     var sur = $('#a-sur').value.trim(), giv = $('#a-giv').value.trim();
     var on = $('#a-birth-on').checked;
     var birth = readBirth('a', on);
-    if (on && !birth) { box.innerHTML = '<div class="err">已勾选合参生辰，请完整填写公历年、月、日（时、分可留空，默认 12:00）。</div>'; return; }
+    if (on && !birth) { showBirthError(box, 'a', null); return; }
+    if (on && birth._missing) { showBirthError(box, 'a', birth); return; }
     var r = E.analyze({
       surname: sur, given: giv, gender: segVal('a-gender'),
       zodiac: $('#a-zodiac').value, birth: birth
@@ -256,7 +292,8 @@
     var on = $('#n-birth-on').checked;
     var birth = readBirth('n', on);
     if (!sur) { box.innerHTML = '<div class="err">请先填写姓氏。</div>'; return; }
-    if (on && !birth) { box.innerHTML = '<div class="err">已勾选合参生辰，请完整填写公历年、月、日。</div>'; return; }
+    if (on && !birth) { showBirthError(box, 'n', null); return; }
+    if (on && birth._missing) { showBirthError(box, 'n', birth); return; }
     box.innerHTML = '<div class="card"><div class="loading">正在推演候选 …</div></div>';
     setTimeout(function () {
       var r = E.suggest({
